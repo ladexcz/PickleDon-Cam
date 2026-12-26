@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react';
 import Button from './Button.jsx';
 
-/** Render it to open it. The native dialog keeps focus inside. */
+/** Full-screen question. Render it to open it. The native dialog keeps focus inside. */
 export default function ConfirmDialog({
   title,
   message,
   confirmLabel,
-  confirmIcon,
   cancelLabel,
   onConfirm,
   onCancel,
@@ -28,22 +27,21 @@ export default function ConfirmDialog({
         event.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(44rem,calc(100vw-3rem))] rounded-[2rem] bg-cream p-10 text-center text-brown backdrop:bg-deep/85"
+      className="fixed inset-0 h-dvh max-h-none w-screen max-w-none bg-green/95 text-cream outline-none backdrop:bg-transparent"
     >
-      <h2 id="confirm-title" className="font-display text-6xl leading-none font-extrabold">
-        {title}
-      </h2>
-      <p id="confirm-message" className="mt-4 text-2xl text-brown-soft">
-        {message}
-      </p>
-      <div className="mt-10 flex flex-wrap justify-center gap-4">
-        <Button className="flex-1 whitespace-nowrap" onClick={onCancel}>
-          {cancelLabel}
-        </Button>
-        <Button variant="outline" className="flex-1 whitespace-nowrap" onClick={onConfirm}>
-          {confirmIcon}
-          {confirmLabel}
-        </Button>
+      <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+        <h2 id="confirm-title" className="text-6xl font-medium">
+          {title}
+        </h2>
+        <p id="confirm-message" className="mt-5 text-2xl text-mist">
+          {message}
+        </p>
+        <div className="mt-12 flex flex-wrap justify-center gap-5">
+          <Button onClick={onCancel}>{cancelLabel}</Button>
+          <Button variant="outline" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
     </dialog>
   );

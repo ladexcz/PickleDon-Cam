@@ -9,8 +9,7 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/outfit": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,15 +1,13 @@
-const VARIANTS = {
-  green: 'bg-court text-white active:bg-deep',
-  cream: 'bg-cream text-brown active:bg-mist',
-};
+const VARIANTS = { start: 'round-start', end: 'round-end', new: 'round-new' };
 
-/** The big round button with the lime ring. Its size is set by .disc in index.css. */
-export default function RoundButton({ variant = 'green', className = '', ...props }) {
+/** The big round button. Styles and size are in index.css (.round). */
+export default function RoundButton({ variant, children, ...props }) {
   return (
-    <button
-      type="button"
-      className={`disc press flex-col font-display font-extrabold ${VARIANTS[variant]} ${className}`}
-      {...props}
-    />
+    <button type="button" className={`round press ${VARIANTS[variant]}`} {...props}>
+      {/* One word per line */}
+      {children.split(' ').map((word) => (
+        <span key={word}>{word}</span>
+      ))}
+    </button>
   );
 }

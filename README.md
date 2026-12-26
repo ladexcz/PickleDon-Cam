@@ -17,11 +17,21 @@ Wi-Fi. Add `?court=4` to set the court.
 
 For the real kiosk, run `npm run build` and host the `dist` folder.
 
+## Flow
+
+Start > Game > Finished > logo transition > Start. The video is sent in the
+background, and a page refresh during a game returns to the running game.
+
+## Logo
+
+Add your logo as `public/logo.png` (a transparent PNG works best). Until then
+only the name shows. If the image is hard to see on green, a cream circle is
+added behind it automatically.
+
 ## Settings
 
-Court name, time limit, reset delay and idle reset are in `src/config.js`.
-`maxPlayers` and `emailDomains` are not used by the current single-email screen.
-To test the automatic stop quickly, set `timeLimitMinutes` to `0.2` (12 seconds).
+Court name, game limit, return delay and idle reset are in `src/config.js`.
+To test the automatic stop quickly, set `gameLimitMinutes` to `0.2` (12 seconds).
 
 ## Test the errors
 
@@ -32,7 +42,7 @@ To test the automatic stop quickly, set `timeLimitMinutes` to `0.2` (12 seconds)
 | Sending failed | `?error=sending`                                  |
 
 Combine with the court: `?court=4&error=camera`. Each fails once, then
-"Try again" works. Change `FORCE_ERROR_TIMES` in the mock file to fail longer.
+"Try Again" works. Change `FORCE_ERROR_TIMES` in the mock file to fail longer.
 
 ## Connect a real API
 
@@ -42,6 +52,8 @@ documented above each function.
 
 - Enforce the time limit on the server too (`maxSeconds` is passed in). A tablet
   that sleeps, reloads or loses power can't stop the camera.
+- Let the server own sending and retries. The app shows a failure only while the
+  Finished screen is open, and a refresh while sending can't pick it up again.
 - Add request timeouts, so a lost connection shows an error instead of waiting.
 
 ## Tablet setup

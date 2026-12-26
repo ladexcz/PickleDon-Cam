@@ -1,77 +1,32 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Barlow', system-ui, sans-serif;
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'Outfit', system-ui, sans-serif;
 
+  --color-green: #1a4128;
+  --color-green-soft: #3a6b3c;
   --color-cream: #faf6ec;
-  --color-court: #2f6b3a;
-  --color-deep: #1f4d2e;
-  --color-lime: #b5db6b;
   --color-mist: #d5e3c8;
-  --color-brown: #4a2f1d;
-  --color-brown-soft: #76543b;
-  --color-brown-logo: #8a5a36;
-  --color-tan: #c9a987;
+  --color-lime: #b5db6b;
+  --color-on-lime: #1f3d22;
+  --color-on-cream: #4a2f1d;
+  --color-panel-brown: #6b4326;
   --color-rec: #ff6b5e;
-  --color-alert: #a32d2d;
+  --color-alert: #ffb4a8;
 
-  --animate-rec: rec 1.4s ease-in-out infinite;
+  --animate-rec: rec 1.6s ease-in-out infinite;
 
   @keyframes rec {
     50% {
-      opacity: 0.35;
-      transform: scale(0.8);
+      opacity: 0.45;
     }
   }
 }
 
-/* Layout follows the space actually visible (.app-shell), not the window,
-   so it also adapts when the on-screen keyboard covers part of the page. */
+/* Keyboard open. Follows the space actually visible (.app-shell), not the window. */
 @custom-variant compact {
   @container app (max-height: 560px) {
     @slot;
-  }
-}
-
-@layer components {
-  /* Keeps content clear of the iPad status bar, home bar and rounded corners. */
-  .safe-area {
-    padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
-      max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
-    @variant compact {
-      padding-block: max(0.75rem, env(safe-area-inset-top)) 0.75rem;
-    }
-  }
-  .safe-corner {
-    top: max(1.5rem, env(safe-area-inset-top));
-    right: max(1.5rem, env(safe-area-inset-right));
-  }
-
-  /* Circle with a thick lime ring. Set --disc to change its size. */
-  .disc {
-    --disc: clamp(15rem, 29cqh, 18rem);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: var(--disc);
-    height: var(--disc);
-    border: calc(var(--disc) * 0.08) solid var(--color-lime);
-    border-radius: 50%;
-    font-size: calc(var(--disc) * 0.17);
-    line-height: 0.95;
-    /* Keyboard open: whatever is left under the input and its error. */
-    @variant compact {
-      --disc: min(15rem, calc(100cqh - 10rem));
-    }
-  }
-
-  .press {
-    transition: scale 120ms ease-out;
-    &:active {
-      scale: 0.95;
-    }
   }
 }
 
@@ -81,9 +36,8 @@
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
-    background: var(--color-cream);
-    color: var(--color-brown);
-    font-weight: 500;
+    background: var(--color-green);
+    color: var(--color-cream);
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
@@ -99,22 +53,151 @@
     touch-action: manipulation; /* no double-tap zoom */
   }
   :focus-visible {
-    outline: 4px solid var(--color-brown);
-    outline-offset: 4px;
-  }
-  .bg-deep :focus-visible {
-    outline-color: var(--color-lime);
-  }
-  dialog :focus-visible {
-    outline-color: var(--color-brown) !important;
+    outline: 4px solid var(--color-cream);
+    outline-offset: 6px;
   }
 }
 
-.app-shell {
-  container: app / size;
-  position: fixed;
-  top: var(--app-top, 0px);
-  left: 0;
-  width: 100%;
-  height: var(--app-height, 100dvh);
+@layer components {
+  .app-shell {
+    container: app / size;
+    position: fixed;
+    top: var(--app-top, 0px);
+    left: 0;
+    width: 100%;
+    height: var(--app-height, 100dvh);
+    /* Size of the big round buttons: 300px on an 820px tall iPad. */
+    --round: clamp(13rem, 36.6cqh, 20rem);
+  }
+
+  /* The middle stops ease the glows out, so they have no visible edge. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 62% 95% at 100% 42%,
+        rgb(138 90 54 / 0.6),
+        rgb(138 90 54 / 0.44) 25%,
+        rgb(138 90 54 / 0.2) 52%,
+        rgb(138 90 54 / 0.06) 76%,
+        rgb(138 90 54 / 0)
+      ),
+      radial-gradient(
+        ellipse 70% 85% at 0% 100%,
+        rgb(63 128 80 / 0.7),
+        rgb(63 128 80 / 0.5) 25%,
+        rgb(63 128 80 / 0.23) 52%,
+        rgb(63 128 80 / 0.07) 76%,
+        rgb(63 128 80 / 0)
+      ),
+      var(--color-green);
+  }
+
+  /* Keeps content clear of the iPad status bar, home bar and rounded corners. */
+  .safe-area {
+    padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+      max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+    @variant compact {
+      padding-block: max(0.75rem, env(safe-area-inset-top)) 0.75rem;
+    }
+  }
+  .safe-corner {
+    top: max(1.5rem, env(safe-area-inset-top));
+    right: max(1.5rem, env(safe-area-inset-right));
+  }
+
+  .round {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--round);
+    height: var(--round);
+    border-radius: 50%;
+    font-size: calc(var(--round) * 0.165);
+    font-weight: 500;
+    line-height: 1.08;
+    /* Whatever is left under the input and its message. */
+    @variant compact {
+      --round: min(15rem, calc(100cqh - 11.5rem));
+    }
+  }
+  .round-start {
+    margin: 0.75rem;
+    border: calc(var(--round) * 0.07) solid var(--color-cream);
+    background: var(--color-lime);
+    color: var(--color-on-lime);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc(var(--round) * -0.07 - 0.75rem);
+      border: 2px solid rgb(181 219 107 / 0.35);
+      border-radius: 50%;
+    }
+  }
+  .round-end {
+    background: var(--color-cream);
+    color: var(--color-on-cream);
+  }
+  .round-new {
+    width: calc(var(--round) * 0.967);
+    height: calc(var(--round) * 0.967);
+    border: 2px solid var(--color-lime);
+    background: var(--color-green-soft);
+    box-shadow: 0 0 5rem 1rem rgb(181 219 107 / 0.2);
+    &:active {
+      background: var(--color-lime);
+      color: var(--color-on-lime);
+    }
+  }
+
+  .press {
+    transition: scale 120ms ease-out;
+    &:active {
+      scale: 0.95;
+    }
+  }
+
+  /* Half of the logo transition. A hair over 50%, so no gap shows in the middle.
+     Uses transform (not translate) because LogoTransition animates it. */
+  .panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.1%;
+  }
+  .panel.left-0 {
+    transform: translateX(-101%);
+  }
+  .panel.right-0 {
+    transform: translateX(101%);
+  }
+
+  /* Screen items rise in one by one. --i is the item's place in the column.
+     They wait, hidden, while the logo transition still covers the screen. */
+  .rise {
+    animation: rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--rise-start, 0.1s) + var(--i, 0) * 0.09s);
+  }
+  [data-covered] .rise {
+    animation-play-state: paused;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 2rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

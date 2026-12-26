@@ -1,129 +1,162 @@
 import { useRef, useState } from 'react';
 import { config } from './config.js';
 import IdleGuard from './components/IdleGuard.jsx';
+import LogoTransition from './components/LogoTransition.jsx';
 import { useVisibleViewport } from './hooks/useVisibleViewport.js';
+import { clearGame, loadGame, saveGame } from './lib/savedGame.js';
 import { sendFootage, startRecording, stopRecording } from './services/mockApi.js';
-import CountdownScreen from './screens/CountdownScreen.jsx';
-import DoneScreen from './screens/DoneScreen.jsx';
-import ErrorScreen from './screens/ErrorScreen.jsx';
-import RecordingScreen from './screens/RecordingScreen.jsx';
-import SendingScreen from './screens/SendingScreen.jsx';
+import FinishedScreen from './screens/FinishedScreen.jsx';
+import GameScreen from './screens/GameScreen.jsx';
 import StartScreen from './screens/StartScreen.jsx';
 
-const NO_RECORDING = { recordingId: null, footageId: null };
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function App() {
-  // start | countdown | cameraError | recording | sending | sendError | done
-  const [screen, setScreen] = useState('start');
-  const [emails, setEmails] = useState(['']);
-  const [emailErrors, setEmailErrors] = useState([]);
-  const [startedAt, setStartedAt] = useState(null);
-  const recording = useRef(NO_RECORDING);
-  const busy = useRef(false); // blocks double taps and "stop" meeting the time limit
+  const [game, setGame] = useState(loadGame); // { recordingId, email, startedAt }
+  const [screen, setScreen] = useState(game ? 'game' : 'start'); // start | game | finished
+  const [email, setEmail] = useState(game?.email ?? '');
+  const [problem, setProblem] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
+  const [transition, setTransition] = useState(null); // null | closing | closed | opening
+
+  const running = useRef(game); // the game being recorded; null once it has ended
+  const video = useRef(null); // the last finished game, shown on the Finished screen
+  const busy = useRef(false); // blocks double taps while starting or in the transition
 
   useVisibleViewport();
 
-  const recipients = emails.map((email) => email.trim());
-
-  // Unsent footage (sendError) is never cleared on a timer.
-  const hasEntries = emails.length > 1 || emails[0] !== '' || emailErrors.some(Boolean);
-  const clearWhenIdle = (screen === 'start' && hasEntries) || screen === 'cameraError';
-
-  const reset = () => {
-    recording.current = NO_RECORDING;
-    setEmails(['']);
-    setEmailErrors([]);
-    setStartedAt(null);
-    setScreen('start');
-  };
-
-  const begin = async () => {
+  const startGame = async () => {
     if (busy.current) return;
     busy.current = true;
+    setStarting(true);
+    setProblem(null);
+    const player = email.trim();
     try {
       const { recordingId } = await startRecording({
         court: config.courtName,
-        emails: recipients,
-        maxSeconds: config.timeLimitSeconds,
+        emails: [player],
+        maxSeconds: config.gameLimitSeconds,
       });
-      recording.current = { recordingId, footageId: null };
-      setStartedAt(Date.now());
-      setScreen('recording');
+      const newGame = { recordingId, email: player, startedAt: Date.now() };
+      saveGame(newGame);
+      running.current = newGame;
+      setGame(newGame);
+      setScreen('game');
     } catch (error) {
-      if (error.code === 'INVALID_EMAIL') {
-        setEmailErrors(
-          recipients.map((email) =>
-            email === error.email ? "We can't send to this email. Check it and try again." : null,
-          ),
-        );
-        setScreen('start');
-      } else {
-        setScreen('cameraError');
-      }
+      setProblem(
+        error.code === 'INVALID_EMAIL'
+          ? { type: 'email', message: "We can't send to this email. Please check it." }
+          : {
+              type: 'camera',
+              message: 'The camera is offline right now. Try again, or ask the front desk.',
+            },
+      );
     } finally {
       busy.current = false;
+      setStarting(false);
     }
   };
 
-  // Also used by "Try again": a recording that already stopped is only re-sent.
-  const finish = async () => {
-    if (busy.current) return;
-    busy.current = true;
-    setScreen('sending');
+  // Runs in the background, so it may finish after the next player has started.
+  // "Try Again" calls it too: a recording that already stopped is only re-sent.
+  const sendVideo = async (finished) => {
+    video.current = finished;
+    setSendFailed(false);
     try {
-      if (!recording.current.footageId) {
-        const { footageId } = await stopRecording({ recordingId: recording.current.recordingId });
-        recording.current = { ...recording.current, footageId };
+      if (!finished.footageId) {
+        const { footageId } = await stopRecording({ recordingId: finished.recordingId });
+        finished.footageId = footageId;
+        clearGame(finished.recordingId);
       }
-      await sendFootage({ footageId: recording.current.footageId, emails: recipients });
-      setScreen('done');
-    } catch {
-      setScreen('sendError');
-    } finally {
-      busy.current = false;
+      await sendFootage({ footageId: finished.footageId, emails: [finished.email] });
+    } catch (error) {
+      console.error('Video not sent', finished.recordingId, error);
+      if (video.current === finished) setSendFailed(true);
     }
   };
+
+  const endGame = () => {
+    if (!running.current) return; // "End Game" and the time limit can meet
+    const finished = { ...running.current };
+    running.current = null;
+    setScreen('finished');
+    sendVideo(finished);
+  };
+
+  const showStart = () => {
+    video.current = null;
+    setGame(null);
+    setEmail('');
+    setProblem(null);
+    setSendFailed(false);
+    setScreen('start');
+  };
+
+  const newGame = () => {
+    if (busy.current) return;
+    if (prefersReducedMotion()) {
+      showStart();
+      return;
+    }
+    busy.current = true;
+    setTransition('closing');
+  };
+
+  const endTransition = () => {
+    // If the transition failed before the panels closed, the swap is still due.
+    if (transition === 'closing') showStart();
+    setTransition(null);
+    busy.current = false;
+  };
+
+  const hasEntry = screen === 'start' && !starting && (email !== '' || problem !== null);
+  const watchIdle = !transition && (hasEntry || (screen === 'finished' && sendFailed));
 
   return (
-    <main className="app-shell">
-      {screen === 'start' && (
-        <StartScreen
-          emails={emails}
-          errors={emailErrors}
-          onEmailsChange={setEmails}
-          onErrorsChange={setEmailErrors}
-          onStart={() => setScreen('countdown')}
-        />
-      )}
-      {screen === 'countdown' && (
-        <CountdownScreen onCancel={() => setScreen('start')} onDone={begin} />
-      )}
-      {screen === 'cameraError' && (
-        <ErrorScreen
-          title="The camera is offline"
-          message={`We can't reach the camera on ${config.courtName}, so nothing was recorded. Wait a moment and try again. If it keeps happening, please tell the front desk.`}
-          onRetry={() => setScreen('countdown')}
-          onExit={reset}
-        />
-      )}
-      {screen === 'recording' && <RecordingScreen startedAt={startedAt} onStop={finish} />}
-      {screen === 'sending' && <SendingScreen />}
-      {screen === 'sendError' && (
-        <ErrorScreen
-          title="Your footage didn't send"
-          message="Something went wrong while sending your game. Try again, and if it still doesn't send, please tell the front desk."
-          confirmExit={{
-            title: 'Leave without sending?',
-            message: "Your footage won't be emailed to you.",
-            cancelLabel: 'Stay here',
-            confirmLabel: 'Leave',
+    <>
+      <div className="backdrop" />
+      <main
+        className="app-shell"
+        inert={transition !== null}
+        data-covered={transition === 'closed' ? '' : undefined}
+      >
+        {screen === 'start' && (
+          <StartScreen
+            email={email}
+            problem={problem}
+            starting={starting}
+            onEmailChange={(value) => {
+              setEmail(value);
+              setProblem(null);
+            }}
+            onProblem={setProblem}
+            onStart={startGame}
+          />
+        )}
+        {screen === 'game' && <GameScreen startedAt={game.startedAt} onEnd={endGame} />}
+        {screen === 'finished' && (
+          <FinishedScreen
+            email={game.email}
+            sendFailed={sendFailed}
+            onRetry={() => sendVideo(video.current)}
+            onNewGame={newGame}
+          />
+        )}
+        {watchIdle && (
+          <IdleGuard key={screen} onClear={screen === 'finished' ? newGame : showStart} />
+        )}
+      </main>
+      {transition && (
+        <LogoTransition
+          onClosed={() => {
+            showStart();
+            setTransition('closed');
           }}
-          onRetry={finish}
-          onExit={reset}
+          onOpening={() => setTransition('opening')}
+          onDone={endTransition}
         />
       )}
-      {screen === 'done' && <DoneScreen emails={recipients} onReset={reset} />}
-      {clearWhenIdle && <IdleGuard key={screen} onClear={reset} />}
-    </main>
+    </>
   );
 }

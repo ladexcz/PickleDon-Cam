@@ -1,12 +1,9 @@
 const settings = {
   courtName: 'Court 1', // used when the URL has no ?court=
-  timeLimitMinutes: 60,
-  maxPlayers: 4,
-  resetDelaySeconds: 15,
-  countdownSeconds: 3,
+  gameLimitMinutes: 20,
+  returnDelaySeconds: 15, // Finished screen, before returning to Start
   idleSeconds: 60, // quiet time before "Still there?" appears
-  idleWarningSeconds: 15, // then the emails are cleared
-  emailDomains: ['gmail.com', 'yahoo.com', 'icloud.com'], // quick buttons
+  idleWarningSeconds: 15, // then the typed email is cleared
 };
 
 // ?court=4 -> "Court 4"    ?court=Center%20Court -> "Center Court"
@@ -19,5 +16,5 @@ function courtFromUrl() {
 export const config = {
   ...settings,
   courtName: courtFromUrl() ?? settings.courtName,
-  timeLimitSeconds: Math.round(settings.timeLimitMinutes * 60),
+  gameLimitSeconds: Math.round(settings.gameLimitMinutes * 60),
 };
