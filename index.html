@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- interactive-widget: Android shrinks the page when the keyboard opens.
+         iPads are handled in src/hooks/useVisibleViewport.js. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#FAF6EC" />
+    <!-- Full screen when opened from the iPad Home Screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pickledon" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The manifest has no start_url on purpose: the Home Screen icon then opens
+         the address it was saved from, so each iPad keeps its own ?court= -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232F6B3A' stroke='%23B5DB6B' stroke-width='4'/%3E%3C/svg%3E"
+    />
+    <title>Pickledon</title>
+  </head>
+  <!-- An empty touch listener makes :active press effects work on iPad -->
+  <body ontouchstart="">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
