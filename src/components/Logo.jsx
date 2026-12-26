@@ -17,7 +17,11 @@ export function LogoImage({ ref }) {
         alt=""
         draggable="false"
         className={
-          needsCircle ? 'max-h-[70%] max-w-[70%] object-contain' : 'h-[1.15em] w-auto max-w-none'
+          needsCircle
+            ? 'max-h-[70%] max-w-[70%] object-contain'
+            : // logo.png has empty space around the drawing. The negative margins
+              // cancel it, so the drawing itself is what gets sized and centered.
+              '-my-[0.19em] mr-[-0.24em] ml-[-0.3em] h-[1.53em] w-auto max-w-none shrink-0'
         }
       />
     </span>
